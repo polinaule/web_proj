@@ -1,0 +1,156 @@
+.orders-main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px 0 60px;
+}
+
+.orders-main h2 {
+    font-size: 32px;
+    color: #79553d;
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+/* Карточка заказа */
+.order-item {
+    background: #fff;
+    border-radius: 15px;
+    padding: 20px 30px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    border: 1px solid #eee;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.order-header {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    color: #222;
+    font-size: 18px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
+}
+
+.order-body p {
+    margin: 5px 0;
+    color: #444;
+    font-size: 16px;
+}
+
+.order-body .order-dishes {
+    color: #79553d;
+    font-weight: 600;
+}
+
+.order-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.order-actions button {
+    padding: 8px 15px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.btn-view { background: #e0e0e0; color: #333; }
+.btn-view:hover { background: #ccc; }
+.btn-edit { background: #f1eee9; color: #b03f35; border: 1px solid #b03f35; }
+.btn-edit:hover { background: #b03f35; color: #fff; }
+.btn-delete { background: #b03f35; color: #fff; }
+.btn-delete:hover { background: #8f2f27; }
+
+/* Модальные окна */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal.active {
+    display: flex;
+}
+
+.modal-content {
+    background: #fff;
+    padding: 30px;
+    border-radius: 15px;
+    width: 100%;
+    max-width: 500px;
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.close-btn {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    font-size: 28px;
+    cursor: pointer;
+    color: #888;
+}
+
+.close-btn:hover { color: #b03f35; }
+
+.modal-content h3 {
+    font-size: 22px;
+    margin-bottom: 20px;
+    color: #222;
+}
+
+.modal-body {
+    margin-bottom: 20px;
+    color: #333;
+    line-height: 1.6;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 15px;
+}
+
+.modal-footer button {
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    font-family: inherit;
+}
+
+.btn-save { background: #5a9e4b; color: #fff; }
+.btn-save:hover { background: #4a853c; }
+.btn-cancel { background: #f1eee9; color: #333; }
+.btn-cancel:hover { background: #e0ddd7; }
+
+/* Стили для формы редактирования */
+.form-group {
+    margin-bottom: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.form-group label { font-size: 14px; color: #555; font-weight: 600; }
+.form-group input, .form-group textarea {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 15px;
+}
+.radio-group { display: flex; gap: 15px; }
+.radio-group label { display: flex; align-items: center; gap: 5px; font-weight: normal; cursor: pointer; }
