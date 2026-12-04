@@ -5,40 +5,40 @@ let allDishes = [];
 let allOrders = [];
 let orderToDeleteId = null;
 
-// 1. Загрузка данных при старте
 document.addEventListener('DOMContentLoaded', async () => {
     await loadDishes();
     await loadOrders();
     setupEventListeners();
 });
 
-// Загрузка всех блюд (нужно для расшифровки ID блюд в заказах)
 async function loadDishes() {
     try {
         const res = await fetch(`${API_BASE}/dishes/my?api_key=${API_TOKEN}`);
-        if (res.ok) allDishes = await res.json();
+        if (res.ok) {
+            allDishes = await res.json();
+            // Тот же фикс: присваиваем ID
+            allDishes.forEach((dish, index) => {
+                if (dish.id === null || dish.id === undefined) dish.id = index + 1; 
+            });
+        }
     } catch (e) { console.error("Ошибка загрузки блюд", e); }
 }
 
-// Загрузка всех заказов
 async function loadOrders() {
     const container = document.getElementById('orders-list');
     try {
         const res = await fetch(`${API_BASE}/orders?api_key=${API_TOKEN}`);
-        if (!res.ok) throw new Error('Ошибка загрузки заказов');
+        if (!res.ok) throw new Error(`Ошибка сервера: ${res.status}`);
         
         allOrders = await res.json();
-        
-        // Сортировка по убыванию даты (сначала новые)
         allOrders.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-        
         renderOrders();
     } catch (e) {
-        container.innerHTML = `<p style="text-align:center; color:red;">Не удалось загрузить историю заказов.</p>`;
+        console.error("Ошибка загрузки заказов:", e);
+        container.innerHTML = `<p style="text-align:center; color:red;">Не удалось загрузить историю: ${e.message}</p>`;
     }
 }
 
-// Отрисовка списка
 function renderOrders() {
     const container = document.getElementById('orders-list');
     container.innerHTML = '';
@@ -49,29 +49,23 @@ function renderOrders() {
     }
 
     allOrders.forEach((order, index) => {
-        // Собираем названия блюд через запятую
-        const dishNames = [
-            order.soup_id, order.main_course_id, order.salad_id, order.drink_id, order.dessert_id
-        ].map(id => {
-            if (!id) return null;
-            const dish = allDishes.find(d => d.id === id);
-            return dish ? dish.name : null;
-        }).filter(Boolean).join(', ');
+        // Собираем названия блюд по ID
+        const dishNames = [order.soup_id, order.main_course_id, order.salad_id, order.drink_id, order.dessert_id]
+            .map(id => {
+                if (!id) return null;
+                const dish = allDishes.find(d => d.id === id);
+                return dish ? dish.name : null;
+            }).filter(Boolean).join(', ');
 
-        // Считаем общую стоимость
-        const totalCost = [
-            order.soup_id, order.main_course_id, order.salad_id, order.drink_id, order.dessert_id
-        ].reduce((sum, id) => {
-            if (!id) return sum;
-            const dish = allDishes.find(d => d.id === id);
-            return sum + (dish ? dish.price : 0);
-        }, 0);
+        const totalCost = [order.soup_id, order.main_course_id, order.salad_id, order.drink_id, order.dessert_id]
+            .reduce((sum, id) => {
+                if (!id) return sum;
+                const dish = allDishes.find(d => d.id === id);
+                return sum + (dish ? dish.price : 0);
+            }, 0);
 
-        // Форматируем время
         const date = new Date(order.created_at).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
-        const deliveryTime = order.delivery_type === 'now' 
-            ? 'Как можно скорее (с 7:00 до 23:00)' 
-            : `К ${order.delivery_time}`;
+        const deliveryTime = order.delivery_type === 'now' ? 'Как можно скорее' : `К ${order.delivery_time}`;
 
         const item = document.createElement('div');
         item.className = 'order-item';
@@ -94,10 +88,8 @@ function renderOrders() {
     });
 }
 
-// 2. Обработчики кнопок
 function setupEventListeners() {
     const list = document.getElementById('orders-list');
-    
     list.addEventListener('click', (e) => {
         const id = parseInt(e.target.getAttribute('data-id'));
         if (!id) return;
@@ -107,13 +99,9 @@ function setupEventListeners() {
         if (e.target.classList.contains('btn-delete')) openDeleteModal(id);
     });
 
-    // Обработка формы редактирования
     document.getElementById('edit-form').addEventListener('submit', handleEditSubmit);
-    
-    // Обработка кнопки "Да" при удалении
     document.getElementById('confirm-delete-btn').addEventListener('click', handleDeleteConfirm);
 
-    // Показ/скрытие поля времени при редактировании
     document.querySelectorAll('input[name="edit-delivery_type"]').forEach(radio => {
         radio.addEventListener('change', (e) => {
             document.getElementById('edit-time-group').style.display = e.target.value === 'by_time' ? 'block' : 'none';
@@ -121,7 +109,6 @@ function setupEventListeners() {
     });
 }
 
-// 3. Модалка ПРОСМОТРА
 function openViewModal(id) {
     const order = allOrders.find(o => o.id === id);
     if (!order) return;
@@ -142,7 +129,7 @@ function openViewModal(id) {
     const delivery = order.delivery_type === 'now' ? 'Как можно скорее' : `К ${order.delivery_time}`;
 
     document.getElementById('view-content').innerHTML = `
-        <p><strong>Дата оформления:</strong> ${date}</p>
+        <p><strong>Дата:</strong> ${date}</p>
         <h4>Доставка</h4>
         <p>Имя: ${order.full_name}</p>
         <p>Адрес: ${order.delivery_address}</p>
@@ -158,7 +145,6 @@ function openViewModal(id) {
     openModal('modal-view');
 }
 
-// 4. Модалка РЕДАКТИРОВАНИЯ
 function openEditModal(id) {
     const order = allOrders.find(o => o.id === id);
     if (!order) return;
@@ -170,7 +156,6 @@ function openEditModal(id) {
     document.getElementById('edit-email').value = order.email;
     document.getElementById('edit-comment').value = order.comment || '';
 
-    // Радиокнопки
     const radioNow = document.querySelector('input[name="edit-delivery_type"][value="now"]');
     const radioTime = document.querySelector('input[name="edit-delivery_type"][value="by_time"]');
     
@@ -182,14 +167,12 @@ function openEditModal(id) {
         document.getElementById('edit-time-group').style.display = 'block';
         document.getElementById('edit-time').value = order.delivery_time;
     }
-
     openModal('modal-edit');
 }
 
 async function handleEditSubmit(e) {
     e.preventDefault();
     const id = document.getElementById('edit-id').value;
-    
     const deliveryType = document.querySelector('input[name="edit-delivery_type"]:checked').value;
     
     const data = {
@@ -210,17 +193,16 @@ async function handleEditSubmit(e) {
             body: JSON.stringify(data)
         });
 
-        if (!res.ok) throw new Error();
+        if (!res.ok) throw new Error('Ошибка сохранения');
         
         alert("Заказ успешно изменён");
         closeModal('modal-edit');
-        await loadOrders(); // Обновляем список
+        await loadOrders();
     } catch (e) {
         alert("Не удалось сохранить изменения. Попробуйте позже.");
     }
 }
 
-// 5. Модалка УДАЛЕНИЯ
 function openDeleteModal(id) {
     orderToDeleteId = id;
     openModal('modal-delete');
@@ -233,16 +215,15 @@ async function handleDeleteConfirm() {
             method: 'DELETE'
         });
 
-        if (!res.ok) throw new Error();
+        if (!res.ok) throw new Error('Ошибка удаления');
         
         alert("Заказ успешно удален");
         closeModal('modal-delete');
-        await loadOrders(); // Обновляем список
+        await loadOrders();
     } catch (e) {
         alert("Не удалось удалить заказ. Попробуйте позже.");
     }
 }
 
-// Утилиты для работы с модалками
 function openModal(id) { document.getElementById(id).classList.add('active'); }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
