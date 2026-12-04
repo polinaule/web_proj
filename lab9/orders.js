@@ -64,13 +64,22 @@ function renderOrders() {
                 return sum + (dish ? dish.price : 0);
             }, 0);
 
-        const date = new Date(order.created_at).toLocaleString('ru-RU', { 
+        // 1. Получаем строку с датой от сервера
+        let dateStr = order.created_at;
+        
+        // 2. Если в ней нет указателя часового пояса (Z или +), принудительно добавляем 'Z' (UTC)
+        if (typeof dateStr === 'string' && !dateStr.includes('Z') && !dateStr.includes('+')) {
+            dateStr = dateStr.replace(' ', 'T') + 'Z'; 
+        }
+        
+        // 3. Переводим в московское время
+        const date = new Date(dateStr).toLocaleString('ru-RU', { 
             day: '2-digit', 
             month: '2-digit', 
             year: 'numeric', 
             hour: '2-digit', 
-            minute: '2-digit',
-            timeZone: 'Europe/Moscow'
+            minute: '2-digit', 
+            timeZone: 'Europe/Moscow' 
         }).replace(',', ' в');
         const deliveryTime = order.delivery_type === 'now' ? 'Как можно скорее' : `К ${order.delivery_time}`;
 
@@ -132,14 +141,23 @@ function openViewModal(id) {
             return sum + (dish ? dish.price : 0);
         }, 0);
 
-    const date = new Date(order.created_at).toLocaleString('ru-RU', { 
-        day: '2-digit', 
-        month: '2-digit', 
-        year: 'numeric', 
-        hour: '2-digit', 
-        minute: '2-digit',
-        timeZone: 'Europe/Moscow' // <--- ВОТ ГЛАВНЫЙ ФИКС
-    }).replace(',', ' в');
+        // 1. Получаем строку с датой от сервера
+        let dateStr = order.created_at;
+        
+        // 2. Если в ней нет указателя часового пояса (Z или +), принудительно добавляем 'Z' (UTC)
+        if (typeof dateStr === 'string' && !dateStr.includes('Z') && !dateStr.includes('+')) {
+            dateStr = dateStr.replace(' ', 'T') + 'Z'; 
+        }
+        
+        // 3. Переводим в московское время
+        const date = new Date(dateStr).toLocaleString('ru-RU', { 
+            day: '2-digit', 
+            month: '2-digit', 
+            year: 'numeric', 
+            hour: '2-digit', 
+            minute: '2-digit', 
+            timeZone: 'Europe/Moscow' 
+        }).replace(',', ' в');
     const delivery = order.delivery_type === 'now' ? 'Как можно скорее' : `К ${order.delivery_time}`;
 
     document.getElementById('view-content').innerHTML = `
