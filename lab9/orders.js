@@ -5,12 +5,14 @@ let allDishes = [];
 let allOrders = [];
 let orderToDeleteId = null;
 
+// Запускаем загрузку данных при открытии страницы
 document.addEventListener('DOMContentLoaded', async () => {
     await loadDishes();
     await loadOrders();
     setupEventListeners();
 });
 
+// 1. Получаем список всех блюд (нужен для перевода ID в названия)
 async function loadDishes() {
     try {
         const res = await fetch(`${API_BASE}/dishes/my?api_key=${API_TOKEN}`);
@@ -24,6 +26,7 @@ async function loadDishes() {
     } catch (e) { console.error("Ошибка загрузки блюд", e); }
 }
 
+// 2. Получаем историю заказов (GET-запрос)
 async function loadOrders() {
     const container = document.getElementById('orders-list');
     try {
@@ -31,6 +34,7 @@ async function loadOrders() {
         if (!res.ok) throw new Error(`Ошибка сервера: ${res.status}`);
         
         allOrders = await res.json();
+        // Сортируем по убыванию даты (сначала новые)
         allOrders.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
         renderOrders();
     } catch (e) {
@@ -39,6 +43,7 @@ async function loadOrders() {
     }
 }
 
+// 3. Отрисовка карточек заказов
 function renderOrders() {
     const container = document.getElementById('orders-list');
     container.innerHTML = '';
@@ -49,7 +54,7 @@ function renderOrders() {
     }
 
     allOrders.forEach((order, index) => {
-        // Собираем названия блюд по ID
+        // Расшифровываем ID блюд в названия для отображения
         const dishNames = [order.soup_id, order.main_course_id, order.salad_id, order.drink_id, order.dessert_id]
             .map(id => {
                 if (!id) return null;
@@ -57,6 +62,7 @@ function renderOrders() {
                 return dish ? dish.name : null;
             }).filter(Boolean).join(', ');
 
+        // Считаем общую стоимость заказа
         const totalCost = [order.soup_id, order.main_course_id, order.salad_id, order.drink_id, order.dessert_id]
             .reduce((sum, id) => {
                 if (!id) return sum;
@@ -64,15 +70,12 @@ function renderOrders() {
                 return sum + (dish ? dish.price : 0);
             }, 0);
 
-        // 1. Получаем строку с датой от сервера
         let dateStr = order.created_at;
         
-        // 2. Если в ней нет указателя часового пояса (Z или +), принудительно добавляем 'Z' (UTC)
         if (typeof dateStr === 'string' && !dateStr.includes('Z') && !dateStr.includes('+')) {
             dateStr = dateStr.replace(' ', 'T') + 'Z'; 
         }
-        
-        // 3. Переводим в московское время
+
         const date = new Date(dateStr).toLocaleString('ru-RU', { 
             day: '2-digit', 
             month: '2-digit', 
@@ -83,6 +86,7 @@ function renderOrders() {
         }).replace(',', ' в');
         const deliveryTime = order.delivery_type === 'now' ? 'Как можно скорее' : `К ${order.delivery_time}`;
 
+        // Создаем DOM-элемент карточки
         const item = document.createElement('div');
         item.className = 'order-item';
         item.innerHTML = `
@@ -104,8 +108,10 @@ function renderOrders() {
     });
 }
 
+// 4. Навешиваем обработчики на кнопки
 function setupEventListeners() {
     const list = document.getElementById('orders-list');
+    // Делегирование событий: один обработчик на весь список
     list.addEventListener('click', (e) => {
         const id = parseInt(e.target.getAttribute('data-id'));
         if (!id) return;
@@ -115,7 +121,9 @@ function setupEventListeners() {
         if (e.target.classList.contains('btn-delete')) openDeleteModal(id);
     });
 
+    // Обработчик формы редактирования
     document.getElementById('edit-form').addEventListener('submit', handleEditSubmit);
+    // Обработчик кнопки "Да" при удалении
     document.getElementById('confirm-delete-btn').addEventListener('click', handleDeleteConfirm);
 
     document.querySelectorAll('input[name="edit-delivery_type"]').forEach(radio => {
@@ -125,6 +133,7 @@ function setupEventListeners() {
     });
 }
 
+// Всплывающее окно для просмотра заказа
 function openViewModal(id) {
     const order = allOrders.find(o => o.id === id);
     if (!order) return;
@@ -141,15 +150,12 @@ function openViewModal(id) {
             return sum + (dish ? dish.price : 0);
         }, 0);
 
-        // 1. Получаем строку с датой от сервера
         let dateStr = order.created_at;
         
-        // 2. Если в ней нет указателя часового пояса (Z или +), принудительно добавляем 'Z' (UTC)
         if (typeof dateStr === 'string' && !dateStr.includes('Z') && !dateStr.includes('+')) {
             dateStr = dateStr.replace(' ', 'T') + 'Z'; 
         }
         
-        // 3. Переводим в московское время
         const date = new Date(dateStr).toLocaleString('ru-RU', { 
             day: '2-digit', 
             month: '2-digit', 
@@ -177,6 +183,7 @@ function openViewModal(id) {
     openModal('modal-view');
 }
 
+// Всплывающее окно для редактирования
 function openEditModal(id) {
     const order = allOrders.find(o => o.id === id);
     if (!order) return;
@@ -202,6 +209,7 @@ function openEditModal(id) {
     openModal('modal-edit');
 }
 
+// 7. Отправка формы редактирования на сервер (PUT-запрос)
 async function handleEditSubmit(e) {
     e.preventDefault();
     const id = document.getElementById('edit-id').value;
@@ -219,6 +227,7 @@ async function handleEditSubmit(e) {
     };
 
     try {
+        // PUT-запрос на сервер с JSON
         const res = await fetch(`${API_BASE}/orders/${id}?api_key=${API_TOKEN}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -229,17 +238,19 @@ async function handleEditSubmit(e) {
         
         alert("Заказ успешно изменён");
         closeModal('modal-edit');
-        await loadOrders();
+        await loadOrders(); // Перезагружаем список, чтобы увидеть изменения
     } catch (e) {
         alert("Не удалось сохранить изменения. Попробуйте позже.");
     }
 }
 
+// Всплывающее окно удаления
 function openDeleteModal(id) {
     orderToDeleteId = id;
     openModal('modal-delete');
 }
 
+// 9. Подтверждение удаления (DELETE-запрос)
 async function handleDeleteConfirm() {
     if (!orderToDeleteId) return;
     try {
@@ -257,5 +268,6 @@ async function handleDeleteConfirm() {
     }
 }
 
+// Утилиты для работы с CSS-классами модальных окон
 function openModal(id) { document.getElementById(id).classList.add('active'); }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
