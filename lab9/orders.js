@@ -132,7 +132,14 @@ function openViewModal(id) {
             return sum + (dish ? dish.price : 0);
         }, 0);
 
-    const date = new Date(order.created_at).toLocaleString('ru-RU');
+    const date = new Date(order.created_at).toLocaleString('ru-RU', { 
+        day: '2-digit', 
+        month: '2-digit', 
+        year: 'numeric', 
+        hour: '2-digit', 
+        minute: '2-digit',
+        timeZone: 'Europe/Moscow' // <--- ВОТ ГЛАВНЫЙ ФИКС
+    }).replace(',', ' в');
     const delivery = order.delivery_type === 'now' ? 'Как можно скорее' : `К ${order.delivery_time}`;
 
     document.getElementById('view-content').innerHTML = `
