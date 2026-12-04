@@ -4,26 +4,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     const ORDER_URL = `https://web-basics-api-gagashaggy.msk1.amvera.tech/labs/api/orders?api_key=${API_TOKEN}`;
 
     const orderContents = document.getElementById('order-contents');
-
     let allDishes = [];
-    // 1. Загружаем данные о блюдах с API, чтобы знать их ID и цены
+
     try {
         const response = await fetch(API_URL);
         if (!response.ok) throw new Error('Ошибка сервера');
         allDishes = await response.json();
+        
+        // ФИКС БАГА API: Если сервер не присвоил ID (null), присваиваем сами
+        allDishes.forEach((dish, index) => {
+            if (dish.id === null || dish.id === undefined) {
+                dish.id = index + 1; 
+            }
+        });
+        
     } catch (e) {
-        console.error("Ошибка загрузки:", e);
-        // Выводим ошибку на страницу, чтобы она не была пустой
-        orderContents.innerHTML = `<p style="color:red; text-align:center; grid-column: 1/-1; font-size: 20px;">Не удалось загрузить данные с сервера. Проверьте интернет.</p>`;
+        orderContents.innerHTML = `<p style="color:red; text-align:center; grid-column: 1/-1;">Не удалось загрузить данные.</p>`;
         return;
     }
 
-    // 2. Получаем сохраненные ID из localStorage
     let cart = JSON.parse(localStorage.getItem('lunchbox_cart')) || {
         soup: null, main_course: null, salad: null, drink: null, dessert: null
     };
 
-    // 3. Отрисовка карточек состава заказа
     function renderOrder() {
         orderContents.innerHTML = '';
         let hasItems = false;
@@ -38,9 +41,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             hasItems = true;
             const card = document.createElement('div');
             card.className = 'dish-card';
-            // Кнопка "Удалить" вместо "Добавить"
             card.innerHTML = `
-                <img src="${dish.image}" alt="${dish.name}" onerror="this.src='https://placehold.co/400x400/f9f6f3/79553d?text=${encodeURIComponent(dish.name)}';">
+                <img src="${dish.image}" alt="${dish.name}" onerror="this.src='https://placehold.co/400x400?text=Нет+фото';">
                 <p class="price">${dish.price}₽</p>
                 <p class="name">${dish.name}</p>
                 <p class="weight">${dish.count}</p>
@@ -49,18 +51,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             orderContents.appendChild(card);
         });
 
-        //Если ничего не выбрано, выводим текст со ссылкой
         if (!hasItems) {
-            orderContents.innerHTML = `
-                <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: #fff; border-radius: 20px;">
-                    <p style="font-size: 20px; margin-bottom: 20px;">Ничего не выбрано. Чтобы добавить блюда в заказ, перейдите на страницу <a href="order.html" style="color: #b03f35; font-weight: 700;">Собрать ланч</a>.</p>
-                </div>
-            `;
+            orderContents.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 40px; background:#fff; border-radius:20px;">
+                <p>Ничего не выбрано. <a href="order.html" style="color: #b03f35;">Перейдите на страницу Собрать ланч</a>.</p>
+            </div>`;
         }
         updateFormSummary();
     }
 
-    // 4. Обновление блока "Оформление заказа"
     function updateFormSummary() {
         let total = 0;
         const summaryMap = {
@@ -85,11 +83,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 el.textContent = summaryMap[category].text;
             }
         });
-
         document.getElementById('summary-price').textContent = `${total}₽`;
     }
 
-    // 5. Удаление блюда
     orderContents.addEventListener('click', (e) => {
         if (e.target.classList.contains('remove-btn')) {
             const category = e.target.getAttribute('data-category');
@@ -99,10 +95,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // 6. Отправка формы
     const form = document.getElementById('checkout-form');
-    
-    // Управление временем доставки
     const deliveryTypeInputs = document.querySelectorAll('input[name="delivery_type"]');
     const deliveryTimeInput = document.getElementById('delivery_time');
     
@@ -120,12 +113,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        // Валидация (ЛР6)
-        const hasSoup = !!cart.soup;
-        const hasMain = !!cart.main_course;
-        const hasSalad = !!cart.salad;
-        const hasDrink = !!cart.drink;
-
+        // Валидация комбо
+        const hasSoup = !!cart.soup, hasMain = !!cart.main_course, hasSalad = !!cart.salad, hasDrink = !!cart.drink;
         let errorMsg = null;
         if (!hasSoup && !hasMain && !hasSalad && !hasDrink && !cart.dessert) errorMsg = "Ничего не выбрано.";
         else if (hasSoup && !hasMain && !hasSalad) errorMsg = "Выберите главное блюдо/салат/стартер";
@@ -133,33 +122,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         else if ((hasSoup || hasMain || hasSalad) && !hasDrink) errorMsg = "Выберите напиток";
         else if (!hasSoup && !hasMain && !hasSalad) errorMsg = "Выберите главное блюдо";
 
-        if (errorMsg) {
-            alert(errorMsg);
-            return;
-        }
+        if (errorMsg) { alert(errorMsg); return; }
 
-        // Сбор данных, включая ID блюд
         const formData = new FormData(form);
+        
         const data = {
             full_name: formData.get('full_name'),
             email: formData.get('email'),
             phone: formData.get('phone'),
             delivery_address: formData.get('delivery_address'),
             delivery_type: formData.get('delivery_type'),
-            comment: formData.get('comment') || null,
-            soup_id: cart.soup ? allDishes.find(d => d.keyword === cart.soup)?.id : null,
-            main_course_id: cart.main_course ? allDishes.find(d => d.keyword === cart.main_course)?.id : null,
-            salad_id: cart.salad ? allDishes.find(d => d.keyword === cart.salad)?.id : null,
-            drink_id: cart.drink ? allDishes.find(d => d.keyword === cart.drink)?.id : null,
-            dessert_id: cart.dessert ? allDishes.find(d => d.keyword === cart.dessert)?.id : null,
-            subscribe: 0 // По умолчанию
+            comment: formData.get('comment') || "",
+            subscribe: 0
         };
 
-        if (data.delivery_type === 'by_time') {
-            data.delivery_time = formData.get('delivery_time');
-        }
+        // Отправляем наши "починенные" ID
+        if (cart.soup) data.soup_id = allDishes.find(d => d.keyword === cart.soup).id;
+        if (cart.main_course) data.main_course_id = allDishes.find(d => d.keyword === cart.main_course).id;
+        if (cart.salad) data.salad_id = allDishes.find(d => d.keyword === cart.salad).id;
+        if (cart.drink) data.drink_id = allDishes.find(d => d.keyword === cart.drink).id;
+        if (cart.dessert) data.dessert_id = allDishes.find(d => d.keyword === cart.dessert).id;
 
-        // Отправка POST-запроса через fetch
+        if (data.delivery_type === 'by_time') data.delivery_time = formData.get('delivery_time');
+
         try {
             const response = await fetch(ORDER_URL, {
                 method: 'POST',
@@ -167,16 +152,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                 body: JSON.stringify(data)
             });
 
-            if (!response.ok) throw new Error('Ошибка сервера');
+            if (!response.ok) {
+                // Читаем ответ сервера, чтобы показать точную ошибку
+                const errData = await response.json();
+                throw new Error(errData.error || errData.detail || `Ошибка ${response.status}`);
+            }
 
-            // Очищаем localStorage только при успехе
             alert("Заказ успешно оформлен!");
             localStorage.removeItem('lunchbox_cart');
-            window.location.href = 'index.html';
+            window.location.href = 'orders.html'; // Переходим к заказам
 
         } catch (error) {
             console.error(error);
-            alert("Не удалось оформить заказ. Попробуйте позже.");
+            alert(`Не удалось оформить заказ: ${error.message}`);
         }
     });
 
